@@ -1,0 +1,74 @@
+name: CRM installers
+on:
+  push:
+    branches: [master]
+    paths: ['native/**', '.github/workflows/native.yml', 'static/images/brand/app-512.png']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: native
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-java@v4
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm install --global @tauri-apps/cli@2
+      - if: runner.os == 'Linux'
+        run: |
+          sdkmanager "ndk;27.2.12479018" "build-tools;35.0.0"
+          export NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
+          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+          tauri android init --ci
+      - run: tauri icon ../static/images/brand/app-512.png
+      - if: runner.os == 'Windows'
+        run: |
+          tauri build --bundles nsis
+          mkdir output
+          cp src-tauri/target/release/bundle/nsis/*.exe output/OilPress-setup.exe
+      - if: runner.os == 'Linux'
+        env:
+          SIGN_KEY: ${{ secrets.OIL_ANDROID_KEY }}
+          SIGN_PASS: ${{ secrets.OIL_ANDROID_PASSWORD }}
+        run: |
+          tauri android build --apk --config "{\"bundle\":{\"android\":{\"versionCode\":$GITHUB_RUN_NUMBER}}}"
+          apk=$(find src-tauri/gen/android -name '*-release-unsigned.apk' -print -quit)
+          printf '%s' "$SIGN_KEY" | base64 -d > "$RUNNER_TEMP/oil.p12"
+          mkdir output
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks "$RUNNER_TEMP/oil.p12" --ks-pass env:SIGN_PASS --out output/OilPress.apk "$apk"
+          "$signer" verify output/OilPress.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ runner.os }}
+          path: native/output/*
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          merge-multiple: true
+          path: installers
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "crm-app-$GITHUB_RUN_NUMBER" installers/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Выжимальня · приложения $GITHUB_RUN_NUMBER" --notes "Android и Windows"

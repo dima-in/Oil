@@ -1,0 +1,15 @@
+{
+  "id": "/quick-order",
+  "name": "Выжимальня · Заказы",
+  "short_name": "Выжимальня",
+  "lang": "ru",
+  "start_url": "/quick-order",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#161614",
+  "theme_color": "#161614",
+  "icons": [
+    {"src": "/static/images/brand/app-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/images/brand/app-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

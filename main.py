@@ -8,7 +8,7 @@ import requests
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.responses import RedirectResponse
 from starlette.staticfiles import StaticFiles
@@ -1238,6 +1238,15 @@ def serve_shop(request: Request, path: str = ""):
 
 
 @app.get('/')
+def frontend_root(request: Request):
+    return serve_frontend(request)
+
+
+@app.get('/crm-worker.js')
+def crm_worker():
+    return FileResponse('static/crm-worker.js', media_type='application/javascript', headers={'Cache-Control': 'no-cache'})
+
+
 @app.get('/{path:path}')
 def serve_frontend(request: Request, path: str = ""):
     # Все адреса интерфейса (React Router) отдают одну страницу; старые HTML-страницы

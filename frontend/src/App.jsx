@@ -87,6 +87,17 @@ function Sidebar({ user, open, onNavigate }) {
           </div>
         </div>
         <div className="sidebar__footer-actions">
+          {!window.matchMedia('(display-mode: standalone)').matches && (
+            <button type="button" className="link-button" onClick={async () => {
+              const prompt = window.crmInstallPrompt
+              if (prompt) {
+                window.crmInstallPrompt = null
+                await prompt.prompt()
+              } else {
+                window.alert('Откройте CRM в Chrome или Edge. В меню браузера выберите «Установить приложение» или «Добавить на главный экран».')
+              }
+            }}>Установить приложение</button>
+          )}
           <ThemeToggle />
           <button type="button" className="theme-toggle" title="Выйти" aria-label="Выйти" onClick={clearSession}>
             <Icon name="logout" />

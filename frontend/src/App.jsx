@@ -13,6 +13,7 @@ import Login from './components/Login'
 import OrdersView from './components/OrdersView'
 import ProductionView from './components/ProductionView'
 import QuickOrder from './components/QuickOrder'
+import DownloadApp from './components/DownloadApp'
 import TasksView from './components/TasksView'
 import { api } from './lib/api'
 import { AUTH_EVENT, clearSession, getStoredUser, getToken, saveSession } from './lib/auth'
@@ -87,17 +88,7 @@ function Sidebar({ user, open, onNavigate }) {
           </div>
         </div>
         <div className="sidebar__footer-actions">
-          {!window.matchMedia('(display-mode: standalone)').matches && (
-            <button type="button" className="link-button" onClick={async () => {
-              const prompt = window.crmInstallPrompt
-              if (prompt) {
-                window.crmInstallPrompt = null
-                await prompt.prompt()
-              } else {
-                window.alert('Откройте CRM в Chrome или Edge. В меню браузера выберите «Установить приложение» или «Добавить на главный экран».')
-              }
-            }}>Установить приложение</button>
-          )}
+          <DownloadApp />
           <ThemeToggle />
           <button type="button" className="theme-toggle" title="Выйти" aria-label="Выйти" onClick={clearSession}>
             <Icon name="logout" />

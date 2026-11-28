@@ -2,20 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
+.calendar-modes { display: flex; gap: 4px; padding: 4px; margin-bottom: 12px; background: var(--bg-soft); border-radius: 12px; }
+.calendar-modes button { flex: 1; min-height: 44px; border-radius: 9px; color: var(--text-soft); font: inherit; }
+.calendar-modes button[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); font-weight: 700; }
+h1, .section-head__title, .quick-calendar__title { font-family: 'Lora', Georgia, serif; }
+
 :root {
   color-scheme: light;
   /* Professional light B2B palette: neutral grays + one indigo accent, semantic colors used sparingly. */
-  --bg: #f6f7f9;
-  --bg-soft: #eef1f5;
-  --panel: #ffffff;
+  --bg: #f4eddd;
+  --bg-soft: #e8dfce;
+  --panel: #fffaf0;
   --panel-strong: #ffffff;
-  --panel-border: #e4e7ec;
-  --text: #101828;
+  --panel-border: #d8cbb5;
+  --text: #1d1a14;
   --text-soft: #475467;
   --text-muted: #98a2b3;
-  --accent: #4f46e5;
-  --accent-strong: #4338ca;
-  --accent-soft: #eef2ff;
+  --accent: #87540b;
+  --accent-strong: #694008;
+  --accent-soft: #f5e5c6;
   --success: #16a34a;
   --success-soft: #ecfdf3;
   --warning: #d97706;
@@ -30,8 +35,8 @@
   --wash-1: rgba(16, 24, 40, 0.035);
   --wash-2: rgba(16, 24, 40, 0.07);
   --wash-3: rgba(16, 24, 40, 0.12);
-  --accent-wash: rgba(79, 70, 229, 0.08);
-  --accent-wash-2: rgba(79, 70, 229, 0.18);
+  --accent-wash: rgba(150, 95, 19, 0.09);
+  --accent-wash-2: rgba(150, 95, 19, 0.18);
   --nav-bg: rgba(255, 255, 255, 0.86);
   --on-accent: #ffffff;
   --sidebar-w: 248px;
@@ -39,17 +44,17 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0d0f14;
-  --bg-soft: #12151c;
-  --panel: #171a22;
-  --panel-strong: #1c2029;
-  --panel-border: #2a2f3a;
-  --text: #f0f2f6;
+  --bg: #161614;
+  --bg-soft: #1e1f1c;
+  --panel: #22231f;
+  --panel-strong: #282a26;
+  --panel-border: #47453d;
+  --text: #f1ede3;
   --text-soft: #aab2c0;
   --text-muted: #727b8b;
-  --accent: #8b83ff;
-  --accent-strong: #a9a2ff;
-  --accent-soft: #20213e;
+  --accent: #e9a83a;
+  --accent-strong: #f4bd5a;
+  --accent-soft: #392d1c;
   --success: #4ade80;
   --success-soft: #0f2619;
   --warning: #fbbf24;
@@ -61,8 +66,8 @@
   --wash-1: rgba(255, 255, 255, 0.04);
   --wash-2: rgba(255, 255, 255, 0.07);
   --wash-3: rgba(255, 255, 255, 0.11);
-  --accent-wash: rgba(139, 131, 255, 0.18);
-  --accent-wash-2: rgba(139, 131, 255, 0.30);
+  --accent-wash: rgba(233, 168, 58, 0.18);
+  --accent-wash-2: rgba(233, 168, 58, 0.30);
   --nav-bg: rgba(23, 26, 34, 0.82);
 }
 

@@ -72,7 +72,7 @@ export default function QuickOrder() {
   const [searchParams] = useSearchParams()
   const [catalog, setCatalog] = useState([])
   const [selectedDate, setSelectedDate] = useState(searchParams.get('date') || todayIso())
-  const [monthOpen, setMonthOpen] = useState(false)
+  const [monthOpen, setMonthOpen] = useState(() => localStorage.getItem('quick-order-view') !== 'days')
   const [monthCursor, setMonthCursor] = useState(todayIso())
   const [ordersByDay, setOrdersByDay] = useState({})
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER)
@@ -257,7 +257,15 @@ export default function QuickOrder() {
       ) : null}
 
       <section className="section-card day-picker">
-        <div className="day-strip" role="listbox" aria-label="День отгрузки">
+        <div className="calendar-modes" role="group" aria-label="Вид календаря">
+          {[[true, 'Месяц'], [false, 'Дни']].map(([month, label]) => (
+            <button key={label} type="button" aria-pressed={monthOpen === month} onClick={() => {
+              setMonthOpen(month)
+              localStorage.setItem('quick-order-view', month ? 'month' : 'days')
+            }}>{label}</button>
+          ))}
+        </div>
+        {!monthOpen && <div className="day-strip" role="listbox" aria-label="День отгрузки">
           {stripDays.map((iso) => {
             const count = (ordersByDay[iso] || []).length
             const date = parseIso(iso)
@@ -280,11 +288,7 @@ export default function QuickOrder() {
               </button>
             )
           })}
-          <button type="button" className="day-chip day-chip--more" onClick={() => setMonthOpen((value) => !value)}>
-            <Icon name="calendar" />
-            <span className="day-chip__weekday">{monthOpen ? 'скрыть' : 'месяц'}</span>
-          </button>
-        </div>
+        </div>}
 
         {monthOpen ? (
           <div className="quick-calendar">
@@ -328,7 +332,6 @@ export default function QuickOrder() {
                     className={className}
                     onClick={() => {
                       pickDate(day.iso)
-                      setMonthOpen(false)
                     }}
                   >
                     <span className="quick-calendar__date">{day.day}</span>

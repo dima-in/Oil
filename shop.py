@@ -21,6 +21,7 @@ import mysql.connector
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 
 import crm
+from oil_names import NAME_ALIASES
 import reviews
 from auth import _client_key, get_current_user, require_admin
 from crm import CrmError, _norm_name, _rows
@@ -50,7 +51,6 @@ CONTENT_FILE = Path(__file__).resolve().parent / 'data' / 'shop_content.json'
 # Фото лежат под старыми именами файлов.
 IMAGE_ALIASES = {'кунжут нешлифованный': 'кунжут не шлифованый'}
 # В прайсе масло бывает записано иначе, чем в карточке сайта: карточка, адрес и рисунок — общие.
-NAME_ALIASES = {'кунжут не шлифованый': 'кунжут нешлифованный'}
 EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 # Не ищем отзывы по цвету: «черного тмина» и «кунжут черный» — разные масла.
 COMMON_STEMS = ('черн', 'черё', 'бел', 'масл', 'сыро')

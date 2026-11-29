@@ -15,6 +15,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
 from auth import get_current_user, require_admin
 from Database import _add_column_if_missing, create_tables_sync, list_production_profiles
+from oil_names import NAME_ALIASES
 from OrderItem import OrderItem
 from sql_safety import to_jsonable
 from UseDatabase import UseDatabase, active_database, config
@@ -205,7 +206,8 @@ def normalize_phone(phone) -> str:
 
 
 def _norm_name(text) -> str:
-    return re.sub(r'\s+', ' ', str(text or '').strip().lower().replace('ё', 'е'))
+    key = re.sub(r'\s+', ' ', str(text or '').strip().lower().replace('ё', 'е'))
+    return NAME_ALIASES.get(key, key)
 
 
 def parse_volume(value) -> int:
@@ -983,13 +985,13 @@ def production_needs(days=14, today=None) -> List[dict]:
 
 def production_plan_for(oil_name, volume_ml) -> dict:
     """Сколько закладок и семян нужно на заданный объём масла."""
-    profiles = {row['oil_name']: row for row in list_production_profiles()}
+    profiles = order_profiles()
     with UseDatabase(config) as cursor:
         cursor.execute("SELECT DISTINCT oil_name FROM price_list")
-        names = sorted({row[0] for row in cursor.fetchall()} | set(profiles))
+        names = sorted({row[0] for row in cursor.fetchall()} | {row['oil_name'] for row in profiles.values()})
     name = match_product_name(oil_name, names)
     volume_ml = parse_volume(volume_ml)
-    profile = profiles.get(name)
+    profile = profiles.get(_norm_name(name))
     if not profile or not float(profile.get('batch_seed_weight_kg') or 0) or not float(profile.get('yield_percent') or 0):
         return {'oil_name': name, 'volume_ml': volume_ml, 'profile_ready': False,
                 'hint': 'Нет профиля производства (закладка кг и выход %) — заполните в «Производстве».'}

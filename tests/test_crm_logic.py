@@ -133,3 +133,12 @@ def test_batch_pay_follows_sales_mix():
     # Продаж нет → поровну по объёмам прайса
     assert crm.batch_pay(items, 3000, {})['basis'] == 'price_list'
     assert crm.batch_pay([{'volume': 250, 'price': 750.0, 'cost': 0, 'margin': None}], 3000, {}) is None
+def test_sesame_order_uses_unhulled_profile(monkeypatch):
+    monkeypatch.setattr(crm, 'list_production_profiles', lambda: [
+        {'oil_name': 'кунжут нешлифованный', 'yield_percent': 40, 'seed_price_per_kg': 320},
+    ])
+    profiles = crm.order_profiles()
+    fields = crm.order_seed_fields(profiles, 'кунжут не шлифованый', 500)
+    assert fields == {'seed_weight_kg': 1.25, 'seed_price_per_kg': 320}
+    assert crm.order_seed_fields(profiles, 'кунжут чёрный', 500)['seed_weight_kg'] == 0
+

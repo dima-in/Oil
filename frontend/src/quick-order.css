@@ -2,6 +2,11 @@
   font-family: 'Lora', Georgia, serif;
   font-variant-numeric: tabular-nums;
 }
+@media (max-width: 1024px) {
+  .crm-shell .mobile-bar { padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+  .crm-shell .sidebar { padding-top: env(safe-area-inset-top, 0px); }
+  .crm-shell .quick-order-submit-bar { padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
 .quick-order-page :is(.page-header, .section-card, .quick-calendar, .crm-row, .crm-list, .crm-empty) {
   background: transparent;
   border: 0;

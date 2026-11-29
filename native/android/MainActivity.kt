@@ -16,14 +16,15 @@ class MainActivity : TauriActivity() {
         val content = findViewById<View>(android.R.id.content)
         content.setBackgroundColor(Color.rgb(25, 26, 23))
         WindowCompat.getInsetsController(window, content).isAppearanceLightStatusBars = false
-        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+        val decor = window.decorView
+        ViewCompat.setOnApplyWindowInsetsListener(decor) { _, insets ->
             val safe = insets.getInsets(
-                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            view.setPadding(safe.left, safe.top, safe.right, 0)
-            // The parent handles these edges. Leave navigation and keyboard insets to the WebView.
-            insets.inset(safe.left, safe.top, safe.right, 0)
+            decor.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+            // Only pass the remaining insets (including the keyboard) down to the WebView.
+            insets.inset(safe.left, safe.top, safe.right, safe.bottom)
         }
-        ViewCompat.requestApplyInsets(content)
+        ViewCompat.requestApplyInsets(decor)
     }
 }

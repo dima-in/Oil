@@ -10,10 +10,10 @@
 }
 .quick-order-page :is(.page-header, .section-card, .quick-calendar) { padding: 0; }
 .quick-order-page :is(.page-header__title, .section-head__title, .quick-calendar__title) {
-  font: 700 2rem/1.12 'Amatic SC', Georgia, serif;
+  font: 700 30px/1 'Amatic SC', Georgia, serif;
   color: var(--text);
 }
-.quick-order-page .page-header__title { font-size: 2.6rem; }
+.quick-order-page .page-header__title { font-size: 38px; }
 .quick-order-page .quick-calendar__day,
 .quick-order-page .quick-calendar__nav,
 .quick-order-page .day-chip {

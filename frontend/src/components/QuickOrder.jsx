@@ -231,7 +231,8 @@ export default function QuickOrder({ monthOpen }) {
     }
   }
 
-  const monthLabel = parseIso(monthCursor).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })
+  const visibleMonth = parseIso(monthCursor)
+  const monthLabel = `${visibleMonth.toLocaleDateString('ru-RU', { month: 'long' })} ${visibleMonth.getFullYear()}`
 
   return (
     <form className="page-stack quick-order-page" onSubmit={handleSubmit}>

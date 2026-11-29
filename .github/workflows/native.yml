@@ -31,6 +31,8 @@ jobs:
       - name: Configure Android SDK and sdkmanager
         if: runner.os == 'Linux'
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - run: npm install --global @tauri-apps/cli@2
       - if: runner.os == 'Linux'
         run: |

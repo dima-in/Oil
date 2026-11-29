@@ -236,9 +236,7 @@ export default function QuickOrder({ monthOpen }) {
   return (
     <form className="page-stack quick-order-page" onSubmit={handleSubmit}>
       <PageHeader
-        eyebrow="Заказы"
         title="Запись заказа"
-        description="Выберите день, посмотрите, что на него уже записано, и внесите заказ — текстом, голосом или плитками."
       />
 
       {notice ? (

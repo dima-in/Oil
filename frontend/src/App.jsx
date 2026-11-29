@@ -20,6 +20,7 @@ import { AUTH_EVENT, clearSession, getStoredUser, getToken, saveSession } from '
 import { NAV_SECTIONS } from './lib/constants'
 import './index.css'
 import './crm.css'
+import './quick-order.css'
 
 function ThemeToggle() {
   const [theme, setTheme] = useState(

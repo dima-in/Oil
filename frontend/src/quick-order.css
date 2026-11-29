@@ -1,0 +1,73 @@
+.quick-order-page {
+  font-family: 'Lora', Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+.quick-order-page :is(.page-header, .section-card, .quick-calendar, .crm-row, .crm-list, .crm-empty) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.quick-order-page :is(.page-header, .section-card, .quick-calendar) { padding: 0; }
+.quick-order-page :is(.page-header__title, .section-head__title, .quick-calendar__title) {
+  font: 700 2rem/1.12 'Amatic SC', Georgia, serif;
+  color: var(--text);
+}
+.quick-order-page .page-header__title { font-size: 2.6rem; }
+.quick-order-page .quick-calendar__day,
+.quick-order-page .quick-calendar__nav,
+.quick-order-page .day-chip {
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.quick-order-page .quick-calendar__day {
+  min-height: 44px;
+  isolation: isolate;
+}
+.quick-order-page .quick-calendar__day--muted { color: var(--text-muted); }
+.quick-order-page .quick-calendar__day--selected { color: #241f18; }
+.quick-order-page .quick-calendar__day--selected::before {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #e9a83a;
+  z-index: -1;
+}
+.quick-order-page .quick-calendar__day--today .quick-calendar__date { text-decoration: underline; text-underline-offset: 3px; }
+.quick-order-page .day-chip[aria-selected=true],
+.quick-order-page .day-chip--active { border-bottom: 2px solid var(--accent); }
+.quick-order-page :is(.quick-order-section, .crm-row, .order-line) {
+  border-top: 1px solid var(--panel-border);
+  padding-block: 14px;
+}
+.quick-order-page .ios-input {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--text-muted);
+  border-radius: 0;
+  box-shadow: none;
+  font-family: inherit;
+}
+.quick-order-page :is(button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.quick-order-page .quick-order-submit-bar,
+.crm-shell:has(.quick-order-page) .mobile-bar {
+  background: #191a17;
+  color: #f1ede3;
+}
+.crm-shell:has(.quick-order-page) .mobile-bar :is(.mobile-bar__brand, .calendar-mode, .theme-toggle),
+.quick-order-page .quick-order-submit-bar :is(.cart-bar__label, .cart-bar__total) { color: #f1ede3; }
+.quick-order-page .quick-order-submit-button {
+  background: #e9a83a;
+  color: #241f18;
+  border-radius: 4px;
+}

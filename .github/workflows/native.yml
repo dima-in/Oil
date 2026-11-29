@@ -34,6 +34,9 @@ jobs:
         with:
           packages: platform-tools
       - run: npm install --global @tauri-apps/cli@2
+      - name: Stamp installed client version
+        run: |
+          node -e "const fs=require('node:fs'), path='src-tauri/tauri.conf.json', c=JSON.parse(fs.readFileSync(path)), build=process.env.GITHUB_RUN_NUMBER; c.version='1.0.'+build; c.app.windows[0].url+='?clientBuild='+build; fs.writeFileSync(path,JSON.stringify(c))"
       - if: runner.os == 'Linux'
         run: |
           sdkmanager "ndk;27.2.12479018" "build-tools;35.0.0"

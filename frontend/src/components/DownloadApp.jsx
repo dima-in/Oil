@@ -1,6 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const files = { Android: 'OilPress.apk', Windows: 'OilPress-setup.exe' }
+const latestUrl = 'https://api.github.com/repos/dima-in/Oil/releases/latest'
+const native = '__TAURI_INTERNALS__' in window
+function getInstalledBuild() {
+  if (!native) return 0
+  const build = new URLSearchParams(location.search).get('clientBuild')
+  try {
+    if (/^[1-9]\d*$/.test(build)) sessionStorage.setItem('oil-client-build', build)
+    return Number(build || sessionStorage.getItem('oil-client-build')) || 0
+  } catch {
+    return Number(build) || 0
+  }
+}
+const installedBuild = getInstalledBuild()
 
 export default function DownloadApp() {
   const platform = navigator.userAgentData?.platform || navigator.userAgent
@@ -8,12 +21,34 @@ export default function DownloadApp() {
   const [choosing, setChoosing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [updateUrl, setUpdateUrl] = useState('')
+
+  useEffect(() => {
+    if (!installedBuild || !preferred) return
+    const controller = new AbortController()
+    async function check() {
+      try {
+        const response = await fetch(latestUrl, { signal: controller.signal })
+        if (!response.ok) return
+        const release = await response.json()
+        const build = /^crm-app-(\d+)$/.exec(release.tag_name)?.[1]
+        const asset = release.assets.find(item => item.name === files[preferred])
+        setUpdateUrl(Number(build) > installedBuild && asset ? asset.browser_download_url : '')
+      } catch { /* Retry when the app next comes to the foreground. */ }
+    }
+    check()
+    window.addEventListener('focus', check)
+    return () => {
+      controller.abort()
+      window.removeEventListener('focus', check)
+    }
+  }, [preferred])
 
   async function download(system) {
     setBusy(true)
     setMessage('')
     try {
-      const response = await fetch('https://api.github.com/repos/dima-in/Oil/releases/latest')
+      const response = await fetch(latestUrl)
       if (response.status === 404) {
         setMessage('Первый установщик ещё не опубликован. Попробуйте позже.')
         return
@@ -29,6 +64,10 @@ export default function DownloadApp() {
       setBusy(false)
     }
   }
+
+  if (installedBuild) return updateUrl
+    ? <a className="link-button" href={updateUrl}>Обновить приложение</a>
+    : null
 
   return <div>
     <button type="button" className="link-button" disabled={busy}

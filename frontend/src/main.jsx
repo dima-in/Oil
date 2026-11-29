@@ -1,4 +1,6 @@
 import React from 'react'
+import '@fontsource/lora/cyrillic-400.css'
+import '@fontsource/lora/latin-400.css'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'

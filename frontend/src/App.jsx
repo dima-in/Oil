@@ -47,7 +47,7 @@ function isActive(pathname, path) {
   return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`)
 }
 
-function Sidebar({ user, open, onNavigate }) {
+function Sidebar({ user, open, onNavigate, calendarMode }) {
   const location = useLocation()
 
   return (
@@ -89,6 +89,7 @@ function Sidebar({ user, open, onNavigate }) {
         </div>
         <div className="sidebar__footer-actions">
           <DownloadApp />
+          {calendarMode}
           <ThemeToggle />
           <button type="button" className="theme-toggle" title="Выйти" aria-label="Выйти" onClick={clearSession}>
             <Icon name="logout" />
@@ -102,10 +103,22 @@ function Sidebar({ user, open, onNavigate }) {
 function Shell({ user }) {
   // Меню на телефоне закрывается кликом по пункту (onNavigate) или по затемнению.
   const [menuOpen, setMenuOpen] = useState(false)
+  const { pathname } = useLocation()
+  const [monthOpen, setMonthOpen] = useState(() => localStorage.getItem('quick-order-view') !== 'days')
+  const calendarMode = pathname.replace(/\/$/, '') === '/quick-order' && (
+    <select className="calendar-mode" aria-label="Вид календаря" value={monthOpen ? 'month' : 'days'}
+      onChange={({ target }) => {
+        setMonthOpen(target.value === 'month')
+        localStorage.setItem('quick-order-view', target.value)
+      }}>
+      <option value="days">Неделя</option>
+      <option value="month">Месяц</option>
+    </select>
+  )
 
   return (
     <div className="crm-shell">
-      <Sidebar user={user} open={menuOpen} onNavigate={() => setMenuOpen(false)} />
+      <Sidebar user={user} open={menuOpen} onNavigate={() => setMenuOpen(false)} calendarMode={calendarMode} />
       {menuOpen ? <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} /> : null}
 
       <div className="crm-main">
@@ -116,6 +129,7 @@ function Shell({ user }) {
           <Link to="/" className="mobile-bar__brand">
             OilPress
           </Link>
+          {calendarMode}
           <ThemeToggle />
         </header>
 
@@ -130,7 +144,7 @@ function Shell({ user }) {
             <Route path="/" element={<Dashboard />} />
             <Route path="/assistant" element={<AssistantPage />} />
             <Route path="/orders" element={<OrdersView />} />
-            <Route path="/quick-order" element={<QuickOrder />} />
+            <Route path="/quick-order" element={<QuickOrder monthOpen={monthOpen} />} />
             <Route path="/customers" element={<CustomersView />} />
             <Route path="/customers/:id" element={<CustomerCard />} />
             <Route path="/tasks" element={<TasksView />} />

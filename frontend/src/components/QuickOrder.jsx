@@ -8,7 +8,7 @@ import OrderRow from './OrderRow'
 import PageHeader from './PageHeader'
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
-const STRIP_DAYS = 14
+const STRIP_DAYS = 7
 const EMPTY_CUSTOMER = { id: null, name: '', surname: '', phone: '', address: '' }
 
 function parseIso(iso) {
@@ -68,11 +68,10 @@ function useCustomerSuggestions(query, enabled) {
   return active && result.query === text ? result.rows : []
 }
 
-export default function QuickOrder() {
+export default function QuickOrder({ monthOpen }) {
   const [searchParams] = useSearchParams()
   const [catalog, setCatalog] = useState([])
   const [selectedDate, setSelectedDate] = useState(searchParams.get('date') || todayIso())
-  const [monthOpen, setMonthOpen] = useState(() => localStorage.getItem('quick-order-view') !== 'days')
   const [monthCursor, setMonthCursor] = useState(todayIso())
   const [ordersByDay, setOrdersByDay] = useState({})
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER)
@@ -257,14 +256,6 @@ export default function QuickOrder() {
       ) : null}
 
       <section className="section-card day-picker">
-        <div className="calendar-modes" role="group" aria-label="Вид календаря">
-          {[[true, 'Месяц'], [false, 'Дни']].map(([month, label]) => (
-            <button key={label} type="button" aria-pressed={monthOpen === month} onClick={() => {
-              setMonthOpen(month)
-              localStorage.setItem('quick-order-view', month ? 'month' : 'days')
-            }}>{label}</button>
-          ))}
-        </div>
         {!monthOpen && <div className="day-strip" role="listbox" aria-label="День отгрузки">
           {stripDays.map((iso) => {
             const count = (ordersByDay[iso] || []).length

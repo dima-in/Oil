@@ -2,9 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-.calendar-modes { display: flex; gap: 4px; padding: 4px; margin-bottom: 12px; background: var(--bg-soft); border-radius: 12px; }
-.calendar-modes button { flex: 1; min-height: 44px; border-radius: 9px; color: var(--text-soft); font: inherit; }
-.calendar-modes button[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); font-weight: 700; }
+.calendar-mode { min-height: 40px; width: auto; border: 0; background: transparent; color: var(--text-soft); font: 14px 'Lora', Georgia, serif; }
+.calendar-mode option { background: var(--panel); color: var(--text); }
+.sidebar__footer-actions:has(.calendar-mode) { flex-wrap: wrap; }
 h1, .section-head__title, .quick-calendar__title { font-family: 'Lora', Georgia, serif; }
 
 :root {

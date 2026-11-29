@@ -41,6 +41,9 @@ jobs:
           echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
           tauri android init --ci
+          activity=$(find src-tauri/gen/android/app/src/main -name MainActivity.kt -print -quit)
+          test -f "$activity"
+          cp android/MainActivity.kt "$activity"
       - run: tauri icon ../static/images/brand/app-512.png
       - if: runner.os == 'Windows'
         run: |

@@ -458,6 +458,20 @@ def match_product_name(name, known_names) -> str:
     raise CrmError(f'Товара «{name}» нет в прайс-листе')
 
 
+def order_profiles():
+    return {_norm_name(p['oil_name']): p for p in list_production_profiles()}
+
+
+def order_seed_fields(profiles, name, volume, fallback=None):
+    profile = profiles.get(_norm_name(name), {})
+    fallback = fallback or {}
+    percent = float(profile.get('yield_percent') or 0)
+    return {
+        'seed_weight_kg': float(volume) / (10 * percent) if percent > 0 else float(fallback.get('seed_weight_kg') or 0),
+        'seed_price_per_kg': float(profile.get('seed_price_per_kg') or fallback.get('seed_price_per_kg') or 0),
+    }
+
+
 def resolve_order_items(items) -> List[dict]:
     """Привести позиции к прайсу: точное имя, объём в мл, цена из прайса, если не задана."""
     if not items:
@@ -466,6 +480,7 @@ def resolve_order_items(items) -> List[dict]:
         index = _price_index(cursor)
     names = sorted({row['oil_name'] for row in index.values()})
     resolved = []
+    profiles = order_profiles()
     for raw in items:
         oil_name = match_product_name(raw.get('oil_name') or raw.get('name'), names)
         volume = parse_volume(raw.get('volume'))
@@ -491,8 +506,7 @@ def resolve_order_items(items) -> List[dict]:
             'volume': volume,
             'count': count,
             'price': price,
-            'seed_weight_kg': float(price_row['seed_weight_kg'] or 0) if price_row else 0.0,
-            'seed_price_per_kg': float(price_row['seed_price_per_kg'] or 0) if price_row else 0.0,
+            **order_seed_fields(profiles, oil_name, volume, price_row),
         })
     return resolved
 

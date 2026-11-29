@@ -419,7 +419,7 @@ def _build_order_production_plan(order_items, shipping_date, profiles_by_oil, oc
 
     for oil_name in sorted(grouped.keys()):
         item = grouped[oil_name]
-        profile = profiles_by_oil.get(oil_name)
+        profile = profiles_by_oil.get(crm._norm_name(oil_name))
         bottles = sorted(item['bottles'], key=lambda bottle: bottle['volume'])
         profile_ready = bool(
             profile
@@ -487,6 +487,7 @@ async def create_order(request: Request, current_username: str = Depends(get_cur
     customer = Customer(id=customer_id, name=name, surname=surname, phone=phone, address=address)
     order = OilOrder(customer, data=order_date, shipping_date=shipping_date)
 
+    profiles = crm.order_profiles()
     for product in products.split(','):
         oil_name, volume, price, count = product.split('_')
         price_item = get_price_item(oil_name, int(volume.replace('мл', '')))
@@ -495,8 +496,7 @@ async def create_order(request: Request, current_username: str = Depends(get_cur
             volume=int(volume.replace('мл', '')),
             count=int(count.replace('x ', '')),
             price=float(price.replace('руб', '')),
-            seed_weight_kg=float(price_item['seed_weight_kg']) if price_item else 0,
-            seed_price_per_kg=float(price_item['seed_price_per_kg']) if price_item else 0,
+            **crm.order_seed_fields(profiles, oil_name, int(volume.replace('мл', '')), price_item),
         )
         order.add_bottle(order_item)
 
@@ -853,7 +853,7 @@ def get_summary_analytics(start_date: Optional[str] = None, end_date: Optional[s
 async def api_get_orders(current_username: str = Depends(get_current_username)):
     await create_tables()
     orders = select_all_orders_for_api()
-    profiles_by_oil = {profile['oil_name']: profile for profile in list_production_profiles()}
+    profiles_by_oil = crm.order_profiles()
     occupied_counts = get_batch_counts_by_date()
     grouped_orders = {}
 
@@ -883,6 +883,16 @@ async def api_get_orders(current_username: str = Depends(get_current_username)):
             "revenue": row[18],
             "profit": row[19],
         })
+        item = order["items"][-1]
+        if not item['seed_weight_kg'] or not item['seed_price_per_kg']:
+            fields = crm.order_seed_fields(profiles_by_oil, item['oil_name'], item['volume'])
+            for field, value in fields.items():
+                if not item[field]:
+                    item[field] = value
+            if item['seed_weight_kg'] and item['seed_price_per_kg'] and not item['seed_cost']:
+                item['seed_cost'] = float(item['seed_weight_kg']) * float(item['seed_price_per_kg']) * item['count']
+                item['revenue'] = float(item['price']) * item['count']
+                item['profit'] = item['revenue'] - item['seed_cost']
 
     result = []
     for order in grouped_orders.values():
@@ -934,6 +944,7 @@ async def api_create_order(request: Request, current_username: str = Depends(get
     customer = Customer(id=customer_id, name=name, surname=surname, phone=phone, address=address)
     order = OilOrder(customer, data=order_date, shipping_date=shipping_date)
 
+    profiles = crm.order_profiles()
     for item in items:
         price_item = get_price_item(item['oil_name'], int(item['volume']))
         product = OrderItem(
@@ -941,8 +952,7 @@ async def api_create_order(request: Request, current_username: str = Depends(get
             volume=int(item['volume']),
             count=int(item['count']),
             price=float(item['price']),
-            seed_weight_kg=float(price_item['seed_weight_kg']) if price_item else 0,
-            seed_price_per_kg=float(price_item['seed_price_per_kg']) if price_item else 0,
+            **crm.order_seed_fields(profiles, item['oil_name'], item['volume'], price_item),
         )
         order.add_bottle(product)
 

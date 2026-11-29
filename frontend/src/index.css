@@ -4,7 +4,6 @@
 
 .calendar-mode { min-height: 40px; width: auto; border: 0; background: transparent; color: var(--text-soft); font: 14px 'Lora', Georgia, serif; }
 .calendar-mode option { background: var(--panel); color: var(--text); }
-.sidebar__footer-actions:has(.calendar-mode) { flex-wrap: wrap; }
 h1, .section-head__title, .quick-calendar__title { font-family: 'Lora', Georgia, serif; }
 
 :root {

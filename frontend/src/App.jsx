@@ -48,7 +48,7 @@ function isActive(pathname, path) {
   return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`)
 }
 
-function Sidebar({ user, open, onNavigate, calendarMode }) {
+function Sidebar({ user, open, onNavigate }) {
   const location = useLocation()
 
   return (
@@ -90,8 +90,6 @@ function Sidebar({ user, open, onNavigate, calendarMode }) {
         </div>
         <div className="sidebar__footer-actions">
           <DownloadApp />
-          {calendarMode}
-          <ThemeToggle />
           <button type="button" className="theme-toggle" title="Выйти" aria-label="Выйти" onClick={clearSession}>
             <Icon name="logout" />
           </button>
@@ -119,12 +117,12 @@ function Shell({ user }) {
 
   return (
     <div className="crm-shell">
-      <Sidebar user={user} open={menuOpen} onNavigate={() => setMenuOpen(false)} calendarMode={calendarMode} />
+      <Sidebar user={user} open={menuOpen} onNavigate={() => setMenuOpen(false)} />
       {menuOpen ? <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} /> : null}
 
       <div className="crm-main">
         <header className="mobile-bar">
-          <button type="button" className="theme-toggle" aria-label="Меню" onClick={() => setMenuOpen(true)}>
+          <button type="button" className="theme-toggle mobile-bar__menu" aria-label="Меню" onClick={() => setMenuOpen(true)}>
             <Icon name="menu" />
           </button>
           <Link to="/" className="mobile-bar__brand">

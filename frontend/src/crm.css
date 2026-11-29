@@ -175,8 +175,18 @@
 }
 
 .mobile-bar {
-  display: none;
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  background: var(--nav-bg);
+  border-bottom: 1px solid var(--panel-border);
 }
+.mobile-bar__brand { margin-right: auto; color: var(--text); font-weight: 700; text-decoration: none; }
+@media (min-width: 1025px) { .mobile-bar .mobile-bar__menu { display: none; } }
 
 .header-actions {
   display: flex;

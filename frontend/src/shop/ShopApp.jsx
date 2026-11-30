@@ -144,6 +144,13 @@ export default function ShopApp() {
 
       <main>
         <Routes>
+          <Route path="/seller" element={<section className="section container">
+            <h1 className="section__title">Реквизиты продавца</h1>
+            <p>Самозанятый Иноземцев Дмитрий Юрьевич</p>
+            <p>ИНН: 525863320230</p>
+            <p>Электронная почта: <a href="mailto:novpnai@gmail.com">novpnai@gmail.com</a></p>
+            <p>Самовывоз: {info?.pickup_address || 'Москва, бульвар Яна Райниса, 32 (метро «Сходненская»)'}</p>
+          </section>} />
           <Route path="/" element={<Home info={info} products={products} reviews={reviews} error={error}
             inCartCount={inCartCount} onAdd={addToCart} />} />
           <Route path="/p/:slug" element={<ProductPage info={info} products={products} inCartCount={inCartCount}
@@ -162,11 +169,7 @@ export default function ShopApp() {
             </div>
           </div>
           <div className="footer__links">
-            <details>
-              <summary>Реквизиты продавца</summary>
-              <p>Самозанятый Иноземцев Дмитрий Юрьевич<br />ИНН 525863320230</p>
-              <a href="mailto:novpnai@gmail.com">novpnai@gmail.com</a>
-            </details>
+            <Link to="/seller">Реквизиты продавца</Link>
             {info?.pickup_address ? <span>{info.pickup_address}</span> : null}
             {info?.phone ? <a href={`tel:${phoneDigits(info.phone)}`}>{info.phone}</a> : null}
             {info?.avito_profile_url ? (

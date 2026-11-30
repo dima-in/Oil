@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import PageHeader from './PageHeader'
 import StatusSelect from './StatusSelect'
 import { api } from '../lib/api'
+import { estimatedMassGrams } from '../lib/orderMass'
 import { useDataRefresh } from '../lib/events'
 import { useStatuses } from '../lib/statuses'
 
@@ -258,6 +259,10 @@ export default function OrdersView() {
                   </div>
                 ))}
 
+                <div className="order-card__line">
+                  <span>Масса с бутылками, без коробки</span>
+                  <span>{estimatedMassGrams(order.items)?.toLocaleString('ru-RU', { style: 'unit', unit: 'gram' }).replace(/^/, '≈ ') ?? 'Нет оценки'}</span>
+                </div>
                 <div className="order-card__line">
                   <span>Семена</span>
                   <span>

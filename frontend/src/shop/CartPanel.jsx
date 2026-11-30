@@ -65,6 +65,7 @@ export default function CartPanel({ open, onClose, cart, priced, info }) {
       setDone(result)
       metrika('reachGoal', 'order')
       cart.clear()
+      if (result.confirmation_url) window.location.assign(result.confirmation_url)
       setForm(EMPTY_FORM)
     } catch (requestError) {
       setError(requestError.message)
@@ -96,7 +97,8 @@ export default function CartPanel({ open, onClose, cart, priced, info }) {
               Спасибо! {done.order_id ? `Ваш заказ №${done.order_id} записан.` : 'Ваш заказ записан.'}
             </p>
             <p>
-              Мы позвоним, чтобы подтвердить состав, срок и стоимость доставки
+              {done.payment_unavailable ? 'Не удалось открыть оплату. Повторно оформлять заказ не нужно. ' : ''}
+              Мы позвоним, чтобы согласовать получение заказа
               {done.shipping_date ? ` — ориентировочно масло будет готово к ${shortDate(done.shipping_date)}` : ''}.
             </p>
             {info?.phone ? (
@@ -205,9 +207,11 @@ export default function CartPanel({ open, onClose, cart, priced, info }) {
               </div>
               {error ? <div className="form-error" role="alert">{error}</div> : null}
               <button type="submit" className="btn btn--primary btn--block btn--large" disabled={sending}>
-                {sending ? 'Отправляем…' : 'Оформить заказ'}
+                {sending ? 'Отправляем…' : form.method === 'pickup' && info?.pickup_payment ? 'Перейти к оплате' : 'Оформить заказ'}
               </button>
-              <p className="hint">Оплата — после звонка: подтвердим наличие, срок и стоимость доставки.</p>
+              <p className="hint">{form.method === 'pickup' && info?.pickup_payment
+                ? 'Самовывоз бесплатный. Способ оплаты выберете в ЮKassa.'
+                : 'Оплата после подтверждения заказа.'}</p>
             </div>
           </form>
         )}

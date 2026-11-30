@@ -23,6 +23,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 import crm
 from oil_names import NAME_ALIASES
 import reviews
+import shop_payments
 from auth import _client_key, get_current_user, require_admin
 from crm import CrmError, _norm_name, _rows
 from UseDatabase import UseDatabase, active_database, config
@@ -350,6 +351,7 @@ def shop_info() -> dict:
         'avito_trusted': bool(content.get('avito_trusted')),
         'workshop_photos': [photo for photo in content.get('workshop_photos') or []
                             if isinstance(photo, dict) and str(photo.get('src', '')).startswith('/static/')],
+        'pickup_payment': shop_payments.enabled(),
         'delivery_methods': [{'id': key, **value} for key, value in DELIVERY_METHODS.items()],
     }
 
@@ -482,12 +484,25 @@ def place_order(payload: dict, client_key: str) -> dict:
         )
     except Exception as error:  # noqa: BLE001 — заказ уже записан, задача — подсказка менеджеру
         log.warning('shop: task for order %s was not created: %s', order['id'], error)
-    return {'ok': True, 'order_id': order['id'], 'total': total, 'shipping_date': shipping_date.isoformat()}
+    result = {'ok': True, 'order_id': order['id'], 'total': total, 'shipping_date': shipping_date.isoformat()}
+    if delivery['method'] == 'pickup' and shop_payments.enabled() and active_database() == config['database']:
+        try:
+            result['confirmation_url'] = shop_payments.create(order['id'], total)
+        except Exception:
+            log.exception('Could not start payment for order %s', order['id'])
+            result['payment_unavailable'] = True
+    return result
 
 
 # ── HTTP ─────────────────────────────────────────────────────────────────────
 
 router = APIRouter(prefix='/api/shop')
+
+
+@router.post('/payments/webhook')
+def payment_webhook(payload: dict = Body(...)):
+    shop_payments.confirm(payload)
+    return {'ok': True}
 
 
 def _public(call, *args, **kwargs):

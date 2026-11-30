@@ -162,6 +162,11 @@ export default function ShopApp() {
             </div>
           </div>
           <div className="footer__links">
+            <details>
+              <summary>Реквизиты продавца</summary>
+              <p>Самозанятый Иноземцев Дмитрий Юрьевич<br />ИНН 525863320230</p>
+              <a href="mailto:novpnai@gmail.com">novpnai@gmail.com</a>
+            </details>
             {info?.pickup_address ? <span>{info.pickup_address}</span> : null}
             {info?.phone ? <a href={`tel:${phoneDigits(info.phone)}`}>{info.phone}</a> : null}
             {info?.avito_profile_url ? (

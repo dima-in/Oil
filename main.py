@@ -1224,7 +1224,8 @@ async def api_delete_order(order_id: int, current_username: str = Depends(get_cu
 def _asset_version(bundle: str = 'index') -> str:
     # Метка сборки в ссылке на бандл: после деплоя браузер берёт новый JS, а не кэш.
     try:
-        return str(int(os.path.getmtime(f'static/{bundle}.js')))
+        with open(f'static/{bundle}.version', encoding='ascii') as version:
+            return version.read().strip()
     except OSError:
         return 'dev'
 

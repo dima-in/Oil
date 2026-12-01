@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { productionStyles } from './productionStyles.js'
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), productionStyles()],
   // Файлы сборки лежат в dist/static/ и отдаются сервером как /static/…: base «/» даёт ссылки
   // /static/имя (при base '/static/' ссылки из CSS — шрифты — выходили /static/static/имя).
   base: '/',

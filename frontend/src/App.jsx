@@ -147,7 +147,7 @@ function Shell({ user }) {
             <Route path="/customers" element={<CustomersView />} />
             <Route path="/customers/:id" element={<CustomerCard />} />
             <Route path="/tasks" element={<TasksView />} />
-            <Route path="/production" element={<ProductionView />} />
+            <Route path="/production" element={<ProductionView editable={user.role === 'admin' && !user.is_demo} />} />
             <Route path="/catalog" element={<Catalog />} />
             <Route path="/admin" element={<AdminPanel user={user} />} />
             <Route path="*" element={<Navigate to="/" replace />} />

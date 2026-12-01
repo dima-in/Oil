@@ -559,6 +559,9 @@ def get_batch_counts_by_date(date_to=None):
         }
 
 
+import seed_fifo
+
+
 def add_production_batch(
     batch_date,
     oil_name,
@@ -572,6 +575,13 @@ def add_production_batch(
     note,
 ):
     with UseDatabase(config) as cursor:
+        seed_fifo.schema(cursor)
+        cursor.execute("""SELECT id,material,remaining,price FROM seed_layers
+            WHERE oil_name=%s ORDER BY id FOR UPDATE""", (oil_name,))
+        layers = cursor.fetchall()
+        usage = seed_fifo.allocate(layers, seed_weight_kg) if layers else []
+        if usage:
+            seed_price_per_kg = sum(q*p for _, _, q, p in usage) / sum(q for _, _, q, _ in usage)
         cursor.execute(
             """INSERT INTO production_batches (
                     batch_date, oil_name, seed_weight_kg, seed_price_per_kg,
@@ -591,11 +601,28 @@ def add_production_batch(
                 note,
             ),
         )
-        return cursor.lastrowid
+        batch_id = cursor.lastrowid
+        for layer, material, kg, _ in usage:
+            cursor.execute("UPDATE seed_layers SET remaining=remaining-%s WHERE id=%s", (kg, layer))
+            cursor.execute("UPDATE material_inventory SET balance=balance-%s WHERE kind='seed' AND name=%s", (kg, material))
+            cursor.execute("INSERT INTO seed_usage(batch_id,layer_id,kg) VALUES (%s,%s,%s)", (batch_id, layer, kg))
+        if usage:
+            seed_fifo.refresh(cursor, oil_name)
+        return batch_id
 
 
 def delete_production_batch(batch_id):
     with UseDatabase(config) as cursor:
+        seed_fifo.schema(cursor)
+        cursor.execute("""SELECT l.id,l.material,l.oil_name,u.kg FROM seed_usage u JOIN seed_layers l
+            ON l.id=u.layer_id WHERE u.batch_id=%s ORDER BY l.id FOR UPDATE""", (batch_id,))
+        restored = cursor.fetchall()
+        for layer, material, oil, kg in restored:
+            cursor.execute("UPDATE seed_layers SET remaining=remaining+%s WHERE id=%s", (kg, layer))
+            cursor.execute("UPDATE material_inventory SET balance=balance+%s WHERE kind='seed' AND name=%s", (kg, material))
+        if restored:
+            cursor.execute("DELETE FROM seed_usage WHERE batch_id=%s", (batch_id,))
+            seed_fifo.refresh(cursor, restored[0][2])
         cursor.execute("""DELETE FROM production_batches WHERE id = %s""", (batch_id,))
 
 

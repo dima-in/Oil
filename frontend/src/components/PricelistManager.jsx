@@ -177,7 +177,7 @@ export default function PricelistManager() {
               <th>Объем</th>
               <th>Цена</th>
               <th>Семена, кг/шт</th>
-              <th>Цена семян, ₽/кг</th>
+              <th title="Для заказа сначала используется цена из производственного профиля">Запасная цена семян, ₽/кг</th>
               <th>Действия</th>
             </tr>
           </thead>
@@ -252,7 +252,7 @@ export default function PricelistManager() {
                         step="0.01"
                       />
                     ) : (
-                      `${item.seed_price_per_kg || 0} ₽`
+                      Number(item.seed_price_per_kg) > 0 ? `${item.seed_price_per_kg} ₽` : 'Не задана'
                     )}
                   </td>
                   <td className="table-actions">

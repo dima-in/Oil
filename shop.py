@@ -171,6 +171,7 @@ def catalog() -> List[dict]:
             'volume': volume,
             'price': float(row['price']),
             'in_stock': key in free and free[key] >= volume,
+            'available_count': max(0, int(free.get(key, 0) // volume)) if volume > 0 else 0,
         })
     result = sorted(products.values(), key=lambda product: (product['sort_order'], _norm_name(product['title'])))
     for product in result:
@@ -339,6 +340,8 @@ def shop_info() -> dict:
     content = shop_content()
     return {
         'shop_name': settings['shop_name'],
+        'ready_label': settings['shop_ready_label'],
+        'press_label': settings['shop_press_label'],
         'about': settings['shop_about'] or content.get('about') or None,
         'phone': settings['shop_phone'] or None,
         'pickup_address': settings['shop_pickup_address'] or content.get('pickup_address') or None,
@@ -423,11 +426,16 @@ def suggest_shipping_date(items: List[dict], today: Optional[date] = None) -> da
     """
     today = today or date.today()
     settings = crm.get_settings()
-    stock = {_norm_name(product['name']): {v['volume']: v['in_stock'] for v in product['variants']}
-             for product in catalog()}
-    in_stock = all(stock.get(_norm_name(item['oil_name']), {}).get(int(item['volume'])) for item in items)
+    stock = _free_stock()
+    required = {}
+    for item in items:
+        key = _norm_name(item['oil_name'])
+        required[key] = required.get(key, 0) + item['volume'] * item['count']
+    in_stock = all(stock.get(key, 0) >= ml for key, ml in required.items())
     lead = 1 if in_stock else 2 + int(settings['settle_days'])
-    return add_work_days(today, lead, settings['work_days_list'])
+    days = settings['work_days_list']
+    candidate = max(today + timedelta(days=3 if in_stock else 7), add_work_days(today, lead, days))
+    return candidate if candidate.isoweekday() in days else add_work_days(candidate, 1, days)
 
 
 def _check_order_rate(client_key: str):

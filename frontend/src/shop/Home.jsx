@@ -80,7 +80,7 @@ export default function Home({ info, products, reviews, error, inCartCount, onAd
         ) : (
           <div className="catalog">
             {products.map((product) => (
-              <ProductCard key={product.slug} product={product} inCart={inCartCount(product.name)} onAdd={onAdd} />
+              <ProductCard key={product.slug} info={info} product={product} inCart={inCartCount(product.name)} onAdd={onAdd} />
             ))}
           </div>
         )}

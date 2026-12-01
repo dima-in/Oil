@@ -3,6 +3,7 @@ import { api } from '../lib/api'
 import { dateRu } from '../lib/format'
 
 const SHOP_FIELDS = [
+  'shop_ready_label', 'shop_press_label',
   'shop_name', 'shop_about', 'shop_phone', 'shop_pickup_address',
   'avito_profile_url', 'avito_rating', 'avito_reviews_count', 'avito_sales_count',
 ]
@@ -64,6 +65,11 @@ function ShopSettings({ isAdmin }) {
         </div>
       </div>
       <div className="settings-grid">
+        {[['shop_ready_label', 'Срок: масло в наличии'], ['shop_press_label', 'Срок: отжим под заказ']].map(([key, label]) => (
+          <label key={key} className="field"><span className="field__label">{label}</span>
+            <input className="ios-input" maxLength={100} value={form[key]} disabled={!isAdmin} onChange={set(key)} />
+          </label>
+        ))}
         <label className="field">
           <span className="field__label">Название магазина</span>
           <input className="ios-input" value={form.shop_name} onChange={set('shop_name')} disabled={!isAdmin} />

@@ -66,18 +66,23 @@ export function Stepper({ value, onChange, small = false }) {
   )
 }
 
-export default function ProductCard({ product, inCart, onAdd }) {
+export function stockCaption(info, ready) {
+  return ready ? info?.ready_label || 'В наличии · от 3 дней' : info?.press_label || 'Под заказ · от 7 дней'
+}
+
+export default function ProductCard({ product, info, inCart, onAdd }) {
   const [selected, setSelected] = useState(product.variants[0]?.volume)
   const [count, setCount] = useState(1)
   const variant = product.variants.find((item) => item.volume === selected) || product.variants[0]
   const link = `/p/${product.slug}`
+  const ready = variant.available_count >= count
 
   return (
     <article className="product">
       <Link to={link} className="product__photo-link" aria-label={product.title}>
         <ProductPhoto product={product}>
-          <span className={variant.in_stock ? 'sticker sticker--stock' : 'sticker'}>
-            {variant.in_stock ? 'есть в наличии' : 'отожмём под заказ'}
+          <span className={ready ? 'sticker sticker--stock' : 'sticker'}>
+            {stockCaption(info, ready)}
           </span>
         </ProductPhoto>
       </Link>

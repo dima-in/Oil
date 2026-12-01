@@ -176,7 +176,15 @@ def generate_sql_from_question(question: str) -> str:
     return sql_query
 
 
+from fastapi.responses import JSONResponse
+from seed_fifo import SeedStockError
+
 app = FastAPI()
+
+
+@app.exception_handler(SeedStockError)
+async def seed_stock_error(request, error):
+    return JSONResponse(status_code=400, content={'detail': str(error)})
 
 app.add_middleware(
     CORSMiddleware,

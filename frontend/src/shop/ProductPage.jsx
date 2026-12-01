@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import ProductCard, { PriceTag, ProductPhoto, Stepper, VolumePicker } from './ProductCard'
+import ProductCard, { PriceTag, ProductPhoto, Stepper, VolumePicker, stockCaption } from './ProductCard'
 import { ReviewList } from './Reviews'
 import { shopApi } from './shopApi'
 
@@ -28,8 +28,8 @@ function ProductDetails({ product, info, inCart, onAdd }) {
                 <PriceTag price={variant.price} />
                 <Stepper value={count} onChange={setCount} />
               </div>
-              <p className={variant.in_stock ? 'item__stock item__stock--yes' : 'item__stock'}>
-                {variant.in_stock ? 'Есть в наличии' : 'Отожмём под ваш заказ — от 3 дней'}
+              <p className={variant.available_count >= count ? 'item__stock item__stock--yes' : 'item__stock'}>
+                {stockCaption(info, variant.available_count >= count)}
               </p>
               <button type="button" className="btn btn--primary btn--large btn--block"
                 onClick={() => { onAdd(product.name, variant.volume, count); setCount(1) }}>
@@ -115,7 +115,7 @@ export default function ProductPage({ info, products, inCartCount, onAdd }) {
           <h2 id="others-title" className="section__title">Ещё из мастерской</h2>
           <div className="catalog catalog--compact">
             {others.map((item) => (
-              <ProductCard key={item.slug} product={item} inCart={inCartCount(item.name)} onAdd={onAdd} />
+              <ProductCard key={item.slug} info={info} product={item} inCart={inCartCount(item.name)} onAdd={onAdd} />
             ))}
           </div>
         </section>

@@ -53,6 +53,7 @@ def fake_crm(monkeypatch):
     monkeypatch.setattr(crm, 'create_order_record', create_order)
     monkeypatch.setattr(crm, 'create_task', lambda title, **kwargs: calls['tasks'].append({'title': title, **kwargs}))
     monkeypatch.setattr(crm, 'get_settings', lambda: dict(SETTINGS))
+    monkeypatch.setattr(shop, '_free_stock', lambda: {'льняное': 250})
     monkeypatch.setattr(shop, 'catalog', lambda: [
         {'name': 'льняное', 'variants': [{'volume': 250, 'price': 1560.0, 'in_stock': True}]},
     ])
@@ -115,8 +116,8 @@ def test_shipping_date_waits_for_pressing_when_not_in_stock(fake_crm):
     friday = date(2026, 11, 20)
     in_stock = [{'oil_name': 'льняное', 'volume': 250, 'count': 1}]
     to_order = [{'oil_name': 'льняное', 'volume': 500, 'count': 1}]
-    assert shop.suggest_shipping_date(in_stock, friday) == date(2026, 11, 21)    # суббота — рабочая
-    assert shop.suggest_shipping_date(to_order, friday) == date(2026, 11, 24)    # +3 рабочих, без воскресенья
+    assert shop.suggest_shipping_date(in_stock, friday) == date(2026, 11, 23)
+    assert shop.suggest_shipping_date(to_order, friday) == date(2026, 11, 27)
 
 
 def test_shop_page_is_served_on_shop_path_and_shop_host(monkeypatch):

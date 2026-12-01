@@ -8,9 +8,12 @@ import math
 import re
 import time
 from datetime import date, datetime, timedelta
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from uuid import UUID
 from typing import Dict, List, Optional
 
 import mysql.connector
+import seed_fifo
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
 from auth import get_current_user, require_admin
@@ -55,6 +58,8 @@ DEFAULT_SETTINGS = {
     'shop_about': '',
     'shop_phone': '',
     'shop_pickup_address': '',
+    'shop_ready_label': 'В наличии · от 3 дней',
+    'shop_press_label': 'Под заказ · от 7 дней',
     'avito_profile_url': '',
     'avito_rating': 0,
     'avito_reviews_count': 0,
@@ -1723,6 +1728,140 @@ def api_economics(user: dict = Depends(get_current_user)):
 @router.get('/revenue-by-month')
 def api_revenue_by_month(months: int = Query(24, ge=1, le=120), user: dict = Depends(get_current_user)):
     return _http(revenue_by_month, months=months)
+
+
+def material_values(data):
+    kind = data.get('kind')
+    name = str(data.get('name') or '').strip()
+    if kind not in ('seed', 'pack') or not 1 <= len(name) <= 100:
+        raise CrmError('Укажите тип и название материала')
+    values = []
+    for field in ('balance', 'minimum', 'target', 'price'):
+        raw = data.get(field)
+        if field == 'price' and raw in (None, ''):
+            values.append(None)
+            continue
+        try:
+            value = Decimal(str(raw).replace(',', '.'))
+        except InvalidOperation:
+            raise CrmError('Введите число')
+        digits = 2 if field == 'price' else 0 if kind == 'pack' else 3
+        if not value.is_finite() or not 0 <= value < 100000000 or value != round(value, digits):
+            raise CrmError('Проверьте количество и цену: тара учитывается в целых штуках')
+        values.append(value)
+    if values[2] <= values[1]:
+        raise CrmError('Целевой запас должен быть больше порога напоминания')
+    return (kind, name, *values)
+
+
+def materials(data=None):
+    values = material_values(data) if data is not None else None
+    with UseDatabase(config) as cur:
+        cur.execute("""CREATE TABLE IF NOT EXISTS material_inventory (
+            kind VARCHAR(8) NOT NULL, name VARCHAR(100) NOT NULL,
+            balance DECIMAL(12,3) NOT NULL, minimum DECIMAL(12,3) NOT NULL,
+            target DECIMAL(12,3) NOT NULL, price DECIMAL(12,2),
+            PRIMARY KEY(kind,name))""")
+        if values:
+            if values[0] == 'seed':
+                seed_fifo.schema(cur)
+                cur.execute("SELECT remaining FROM seed_layers WHERE material=%s FOR UPDATE", (values[1],))
+                layers = cur.fetchall()
+                if layers and sum(r[0] for r in layers) != values[2]:
+                    raise CrmError('Для партийного учёта меняйте остаток приходом или отжимом')
+            cur.execute("""INSERT INTO material_inventory(kind,name,balance,minimum,target,price)
+                VALUES (%s,%s,%s,%s,%s,%s) ON DUPLICATE KEY UPDATE balance=VALUES(balance),
+                minimum=VALUES(minimum),target=VALUES(target),price=VALUES(price)""", values)
+        cur.execute("""SELECT kind,name,balance,minimum,target,price,
+            IF(balance<=minimum,target-balance,0) AS buy_qty,
+            IF(balance<=minimum, ROUND((target-balance)*price,2),0) AS budget
+            FROM material_inventory ORDER BY (balance<=minimum) DESC,kind,name""")
+        return _rows(cur)
+
+
+def purchase_cost(data):
+    numbers = []
+    for field, digits in [('kg', 3), ('goods', 2), ('delivery', 2)]:
+        try:
+            n = Decimal(str(data.get(field)).replace(',', '.'))
+        except InvalidOperation:
+            raise CrmError('Укажите вес партии, стоимость семян и доставки')
+        if not n.is_finite() or not 0 <= n < 100000000 or n != round(n, digits) or (not n and field != 'delivery'):
+            raise CrmError('Проверьте суммы и вес закупки')
+        numbers.append(n)
+    kg, goods, delivery = numbers
+    price = ((goods + delivery) / kg).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
+    if not 0 < price < 100000000:
+        raise CrmError('Проверьте цену килограмма')
+    return kg, goods, delivery, price
+
+
+def seed_purchases(data=None):
+    if data is not None:
+        kg, goods, delivery, price = purchase_cost(data)
+        try:
+            token = str(UUID(str(data.get('token'))))
+            profile = int(data['profile'])
+        except (ValueError, KeyError, TypeError):
+            raise CrmError('Выберите производственный профиль')
+    with UseDatabase(config) as cur:
+        cur.execute("""CREATE TABLE IF NOT EXISTS seed_receipts (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY, token CHAR(36) UNIQUE NOT NULL,
+            received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, material VARCHAR(100) NOT NULL,
+            oil_name VARCHAR(255) NOT NULL, kg DECIMAL(12,3) NOT NULL,
+            goods DECIMAL(12,2) NOT NULL, delivery DECIMAL(12,2) NOT NULL, price DECIMAL(12,2) NOT NULL)""")
+        if data is not None:
+            material = data.get('material')
+            seed_fifo.schema(cur)
+            cur.execute("SELECT balance,price FROM material_inventory WHERE kind='seed' AND name=%s FOR UPDATE", (material,))
+            inventory = cur.fetchone()
+            if not inventory:
+                raise CrmError('Сначала добавьте семена на склад')
+            cur.execute("SELECT oil_name,seed_price_per_kg FROM production_profiles WHERE id=%s FOR UPDATE", (profile,))
+            row = cur.fetchone()
+            if not row:
+                raise CrmError('Профиль не найден')
+            cur.execute("SELECT id FROM seed_receipts WHERE token=%s", (token,))
+            if not cur.fetchone():
+                cur.execute("SELECT oil_name FROM seed_layers WHERE material=%s LIMIT 1 FOR UPDATE", (material,))
+                bound = cur.fetchone()
+                if bound and bound[0] != row[0]:
+                    raise CrmError('Этот материал уже связан с другим маслом')
+                if not bound and inventory[0]:
+                    old_price = inventory[1] or row[1]
+                    if not old_price:
+                        raise CrmError('Укажите цену старого остатка до первого прихода')
+                    cur.execute("INSERT INTO seed_layers(material,oil_name,remaining,price) VALUES (%s,%s,%s,%s)",
+                                (material,row[0],inventory[0],old_price))
+                cur.execute("""INSERT INTO seed_receipts(token,material,oil_name,kg,goods,delivery,price)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s)""", (token, material, row[0], kg, goods, delivery, price))
+                cur.execute("INSERT INTO seed_layers(material,oil_name,remaining,price,receipt) VALUES (%s,%s,%s,%s,%s)",
+                            (material,row[0],kg,price,cur.lastrowid))
+                cur.execute("UPDATE material_inventory SET balance=balance+%s, price=%s WHERE kind='seed' AND name=%s",
+                            (kg, price, material))
+                seed_fifo.refresh(cur, row[0])
+        cur.execute("SELECT id,received_at,material,oil_name,kg,goods,delivery,price FROM seed_receipts ORDER BY id DESC LIMIT 100")
+        return _rows(cur)
+
+
+@router.get('/seed-purchases')
+def api_seed_purchases(user: dict = Depends(get_current_user)):
+    return _http(seed_purchases)
+
+
+@router.post('/seed-purchases')
+def api_receive_seeds(payload: dict = Body(...), admin: dict = Depends(require_admin)):
+    return _http(seed_purchases, payload)
+
+
+@router.get('/materials')
+def api_materials(user: dict = Depends(get_current_user)):
+    return _http(materials)
+
+
+@router.put('/materials')
+def api_save_material(payload: dict = Body(...), admin: dict = Depends(require_admin)):
+    return _http(materials, payload)
 
 
 @router.get('/stock')

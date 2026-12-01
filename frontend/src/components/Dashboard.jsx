@@ -6,6 +6,7 @@ import { dateRu, money, volume } from '../lib/format'
 import { useAssistant } from './assistant/AssistantContext'
 import OrderRow from './OrderRow'
 import PageHeader from './PageHeader'
+import MaterialStock from './MaterialStock'
 import RevenueByMonth from './RevenueByMonth'
 
 const AI_PROMPTS = [
@@ -85,6 +86,7 @@ export default function Dashboard() {
 
   return (
     <div className="page-stack">
+      <MaterialStock reminder />
       <PageHeader
         eyebrow={dateRu(data.today)}
         title="Сегодня"

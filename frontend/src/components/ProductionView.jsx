@@ -4,10 +4,11 @@ import { api } from '../lib/api'
 import { dateRu, volume } from '../lib/format'
 import { useAssistant } from './assistant/AssistantContext'
 import PageHeader from './PageHeader'
+import MaterialStock from './MaterialStock'
 
 const HORIZONS = [7, 14, 30]
 
-export default function ProductionView() {
+export default function ProductionView({ editable }) {
   const [days, setDays] = useState(14)
   const [stock, setStock] = useState(null)
   const [needs, setNeeds] = useState(null)
@@ -60,6 +61,7 @@ export default function ProductionView() {
         }
       />
 
+      <MaterialStock editable={editable} />
       <section className="section-card crm-block">
         <div className="crm-block__head">
           <h2 className="crm-block__title">

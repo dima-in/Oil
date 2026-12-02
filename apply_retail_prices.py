@@ -45,5 +45,20 @@ def apply():
                                 (spelling.get(name, name), ml, price))
 
 
+def retire_unlisted():
+    sheet_oils = set(PRICES) | {'кунжут черный', 'грецкого ореха'}
+    with UseDatabase(config, use_override=False) as cur:
+        cur.execute("INSERT IGNORE INTO oil_data_migrations(name) VALUES ('retail_prices_20261202_blank_cells')")
+        if not cur.rowcount:
+            return
+        cur.execute("SELECT id,oil_name,volume FROM price_list WHERE price>0 FOR UPDATE")
+        obsolete = [(i,) for i, raw, ml in cur.fetchall()
+                    if _norm_name(raw) in sheet_oils and ml not in PRICES.get(_norm_name(raw), {})]
+        if obsolete:
+            cur.executemany("UPDATE price_list SET price=0 WHERE id=%s", obsolete)
+        print(f'Retired {len(obsolete)} unlisted price rows')
+
+
 if __name__ == '__main__':
     apply()
+    retire_unlisted()

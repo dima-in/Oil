@@ -78,6 +78,8 @@ export const api = {
   deletePrice: (id) => request(`/admin/pricelist/${id}`, { method: 'DELETE' }),
   clearPricelist: () => request('/admin/pricelist/clear', { method: 'POST' }),
   uploadPricelist: (formData) => request('/admin/upload-pricelist', { method: 'POST', body: formData }),
+  previewPriceImage: body => request('/admin/price-image-preview', {method:'POST', body}),
+  confirmPriceImage: json => request('/admin/price-image-confirm', {method:'POST', json}),
   importOrders: (file, commit) => {
     const form = new FormData()
     form.append('file', file)

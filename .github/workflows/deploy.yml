@@ -88,6 +88,7 @@ jobs:
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
             docker compose pull web
             docker compose up -d --no-build --remove-orphans
+            docker compose exec -T web python apply_retail_prices.py
             # Демо-база для демо-входа: создаётся один раз (нужен root MySQL), наполняет её приложение.
             # Одной строкой: ssh-action вставляет служебную строку после каждой строки скрипта,
             # и многострочный heredoc ломается.

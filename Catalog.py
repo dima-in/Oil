@@ -15,13 +15,14 @@ def add_price_data_to_table():
 def load_pricelist_from_pdf(file_path):
     """Загрузка прайс-листа из PDF, CSV или XLSX файла."""
     oil_dict = parse_price_list_file(file_path)
-    loaded_count = 0
-    for name, prices in oil_dict.items():
-        for volume, price in prices:
-            if price and float(price) > 0:
-                insert_price_list_items(name, price, volume)
-                loaded_count += 1
-    return loaded_count
+    rows = [(name, volume, price) for name, prices in oil_dict.items()
+            for volume, price in prices if price and float(price) > 0]
+    if not rows:
+        raise ValueError('Файл не содержит распознанных цен. Прайс не изменён.')
+    with UseDatabase(config) as cursor:
+        cursor.execute("DELETE FROM price_list")
+        cursor.executemany("INSERT INTO price_list(oil_name,volume,price) VALUES (%s,%s,%s)", rows)
+    return len(rows)
 
 
 def get_oil_catalog() -> list:

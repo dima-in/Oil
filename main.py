@@ -625,7 +625,6 @@ async def admin_process_upload(request: Request, current_username: str = Depends
             with open('tmp/' + filename, 'wb') as temp_file:
                 temp_file.write(file_contents)
 
-            clear_price_list()
             loaded_count = load_pricelist_from_pdf('tmp/' + filename)
 
             context = {
@@ -1192,6 +1191,53 @@ async def api_delete_production_batch(
     return {'success': True}
 
 
+@app.post('/api/admin/price-image-preview')
+async def preview_price_image(request: Request, user: dict = Depends(auth.require_admin)):
+    from starlette.concurrency import run_in_threadpool
+    from price_image import preview
+    from subprocess import SubprocessError
+    async with request.form() as form:
+        file = form.get('pdf_file')
+        if not hasattr(file, 'read'):
+            raise HTTPException(400, 'Выберите снимок таблицы')
+        data = await file.read(8 * 1024 * 1024 + 1)
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(413, 'Максимальный размер изображения — 8 МБ')
+    try:
+        rows = await run_in_threadpool(preview, data)
+    except (ValueError, OSError, SubprocessError):
+        raise HTTPException(400, 'Не удалось распознать изображение. Нужна ровная таблица PNG/JPG с сеткой.')
+    return {'rows': rows}
+
+
+@app.post('/api/admin/price-image-confirm')
+def confirm_price_image(rows: list = Body(...), user: dict = Depends(auth.require_admin)):
+    if not 0 < len(rows) <= 2000:
+        raise HTTPException(400, 'Нужна хотя бы одна строка (до 2000)')
+    seen = set()
+    with UseDatabase(config) as cursor:
+        cursor.execute("SELECT id,oil_name,volume FROM price_list FOR UPDATE")
+        existing = {}
+        for i, name, ml in cursor.fetchall():
+            existing.setdefault((crm._norm_name(name),ml), []).append(i)
+        for row in rows:
+            try:
+                name = crm._norm_name(row['oil_name'])
+                ml, price = int(str(row['volume'])), int(str(row['price']))
+            except (ValueError, KeyError, TypeError):
+                raise HTTPException(400, 'Проверьте название, объём и цену каждой позиции')
+            if not name or len(name)>100 or not 0<ml<=100000 or not 0<price<=10000000 or (name,ml) in seen:
+                raise HTTPException(400, 'Пустая, повторяющаяся или неверная позиция')
+            seen.add((name,ml))
+            ids = existing.get((name,ml))
+            if ids:
+                cursor.executemany("UPDATE price_list SET price=%s WHERE id=%s", [(price,i) for i in ids])
+            else:
+                cursor.execute("INSERT INTO price_list(oil_name,volume,price) VALUES (%s,%s,%s)", (name,ml,price))
+    shop._catalog_cache.clear()
+    return {'message': f'Обновлено позиций: {len(rows)}'}
+
+
 @app.post('/api/admin/upload-pricelist')
 async def api_upload_pricelist(request: Request, current_username: str = Depends(get_current_username)):
     try:
@@ -1204,7 +1250,6 @@ async def api_upload_pricelist(request: Request, current_username: str = Depends
             with open('tmp/' + filename, 'wb') as temp_file:
                 temp_file.write(file_contents)
 
-            clear_price_list()
             loaded_count = load_pricelist_from_pdf('tmp/' + filename)
             return {"success": True, "message": f"Прайс-лист загружен: {loaded_count} позиций"}
 

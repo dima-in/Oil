@@ -89,6 +89,7 @@ jobs:
             docker compose pull web
             docker compose up -d --no-build --remove-orphans
             docker compose exec -T web python apply_retail_prices.py
+            docker compose exec -T web python apply_avito_descriptions.py
             # Демо-база для демо-входа: создаётся один раз (нужен root MySQL), наполняет её приложение.
             # Одной строкой: ssh-action вставляет служебную строку после каждой строки скрипта,
             # и многострочный heredoc ломается.
